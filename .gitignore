@@ -31,3 +31,6 @@ docker-compose.override.yml
 .coverage
 htmlcov/
 coverage.xml
+
+# Internal design/planning docs (Claude artifacts)
+docs/superpowers/

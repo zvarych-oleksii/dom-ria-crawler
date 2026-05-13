@@ -1,0 +1,415 @@
+{
+  "info": {
+    "name": "DOM.RIA Aggregator",
+    "description": "GraphQL колекція для демонстрації API: реєстрація, логін, listings, коментарі, теги, рейтинги, категорії, saved searches.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "graphql_url", "value": "http://localhost:8000/graphql" },
+    { "key": "token", "value": "" },
+    { "key": "listing_id", "value": "1" },
+    { "key": "tag_id", "value": "1" },
+    { "key": "saved_search_id", "value": "1" },
+    { "key": "comment_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.data && data.data.register) pm.collectionVariables.set('token', data.data.register.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { register(email: \\\"demo@test.com\\\", password: \\\"secret1\\\") { token user { id email } } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.data && data.data.login) pm.collectionVariables.set('token', data.data.login.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { login(email: \\\"demo@test.com\\\", password: \\\"secret1\\\") { token user { id email } } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { me { id email } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Listings",
+      "item": [
+        {
+          "name": "Listings (paginated)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { listings(first: 5, offset: 0) { totalCount hasNextPage nodes { id title priceUsd priceUah currency city rooms areaTotal } } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Listings (filtered Київ 2 кімн)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { listings(first: 10, filter: {city: \\\"Київ\\\", rooms: [2], listingType: SALE}) { totalCount nodes { id title priceUsd } } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Listing detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { listing(id: \\\"{{listing_id}}\\\") { id title description priceUsd photoUrls myComments { id body } myTags { id name } myRating myCategory } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Comments CRUD",
+      "item": [
+        {
+          "name": "Add comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.data && d.data.addComment) pm.collectionVariables.set('comment_id', d.data.addComment.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { addComment(listingId: \\\"{{listing_id}}\\\", body: \\\"перша замітка\\\") { id body createdAt } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Update comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { updateComment(id: \\\"{{comment_id}}\\\", body: \\\"оновлена замітка\\\") { id body updatedAt } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Delete comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { deleteComment(id: \\\"{{comment_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Tags",
+      "item": [
+        {
+          "name": "Create tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.data && d.data.createTag) pm.collectionVariables.set('tag_id', d.data.createTag.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { createTag(name: \\\"близько до метро\\\") { id name } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Assign tag",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { assignTag(listingId: \\\"{{listing_id}}\\\", tagId: \\\"{{tag_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Unassign tag",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { unassignTag(listingId: \\\"{{listing_id}}\\\", tagId: \\\"{{tag_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Ratings",
+      "item": [
+        {
+          "name": "Set rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { setRating(listingId: \\\"{{listing_id}}\\\", score: 4) { score } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Clear rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { clearRating(listingId: \\\"{{listing_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Categories",
+      "item": [
+        {
+          "name": "Set category FAVORITE",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { setCategory(listingId: \\\"{{listing_id}}\\\", category: FAVORITE) }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Clear category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { clearCategory(listingId: \\\"{{listing_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "My categorized FAVORITE",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { myCategorized(category: FAVORITE) { id title } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Saved Searches",
+      "item": [
+        {
+          "name": "Create saved search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.data && d.data.createSavedSearch) pm.collectionVariables.set('saved_search_id', d.data.createSavedSearch.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { createSavedSearch(name: \\\"Київ 2k продаж\\\", filters: {city: \\\"Київ\\\", rooms: [2], listingType: SALE}) { id name } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "List my saved searches",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"query { mySavedSearches { id name filters createdAt lastRunAt } }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Run saved search",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { runSavedSearch(id: \\\"{{saved_search_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        },
+        {
+          "name": "Delete saved search",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\":\"mutation { deleteSavedSearch(id: \\\"{{saved_search_id}}\\\") }\"}"
+            },
+            "url": "{{graphql_url}}"
+          }
+        }
+      ]
+    }
+  ]
+}

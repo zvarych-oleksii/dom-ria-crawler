@@ -1,0 +1,21 @@
+[project]
+name = "common"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.5,<3",
+  "sqlalchemy>=2.0,<3",
+  "psycopg2-binary>=2.9",
+  "pyjwt>=2.8",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["common*"]
